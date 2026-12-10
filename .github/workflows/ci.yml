@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Smoke check repository contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f README.md
+          grep -q "720cbbccbfc03d8b55df72afc19e5a72e31b0f65934700aa6fa38074d4ad7bf7  tailscale_1.104.5_amd64.tgz" README.md
+          grep -q "e900b0e6e25023a1e504b2c237ce2a32ea0535e006f8c1a1097a490886493b6c  tailscale_1.104.5_arm64.tgz" README.md
+          if [ -f tailscale_1.104.5_amd64.tgz ] && [ -f tailscale_1.104.5_arm64.tgz ]; then
+            printf '%s  %s\n' "720cbbccbfc03d8b55df72afc19e5a72e31b0f65934700aa6fa38074d4ad7bf7" "tailscale_1.104.5_amd64.tgz" | sha256sum -c -
+            printf '%s  %s\n' "e900b0e6e25023a1e504b2c237ce2a32ea0535e006f8c1a1097a490886493b6c" "tailscale_1.104.5_arm64.tgz" | sha256sum -c -
+          else
+            echo "Tarballs not present in checkout; skipping sha256 verification."
+          fi
